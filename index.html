@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>നമ്മാൾ - സ്മാർട് കമ്യൂണിറ്റി പ്ലാറ്റ്ഫോം</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Leaflet Maps CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+</head>
+<body>
+    <!-- Language Toggle -->
+    <div class="language-toggle">
+        <button id="langToggle" class="lang-btn"><i class="fas fa-globe"></i> English</button>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <i class="fas fa-leaf"></i>
+                <span id="appTitle">NAMMAL</span>
+            </div>
+            <div class="nav-menu">
+                <button class="nav-btn active" data-section="home" id="homeBtn" title="Home">
+                    <i class="fas fa-home"></i><span class="nav-label">Home</span>
+                </button>
+                <button class="nav-btn" data-section="report" id="reportBtn" title="Report Issue">
+                    <i class="fas fa-plus-circle"></i><span class="nav-label">Report</span>
+                </button>
+                <button class="nav-btn" data-section="heatmap" id="heatmapBtn" title="Area Heatmap">
+                    <i class="fas fa-map-location-dot"></i><span class="nav-label">Map</span>
+                </button>
+                <button class="nav-btn" data-section="leaderboard" id="leaderboardBtn" title="Leaderboard">
+                    <i class="fas fa-trophy"></i><span class="nav-label">Leaderboard</span>
+                </button>
+                <button class="nav-btn" data-section="blood-donation" id="bloodDonationBtn" title="Blood Donation">
+                    <i class="fas fa-droplet"></i><span class="nav-label">Blood Donation</span>
+                </button>
+                <button class="nav-btn" data-section="admin" id="adminBtn" title="Admin Panel">
+                    <i class="fas fa-cog"></i><span class="nav-label">Admin</span>
+                </button>
+                <button class="nav-btn" id="userBtn" title="User Profile">
+                    <i class="fas fa-user-circle"></i><span class="nav-label">Profile</span>
+                </button>
+                <button id="logoutBtn" class="nav-btn logout-btn" style="display: none;">
+                    <i class="fas fa-sign-out-alt"></i><span class="nav-label">Logout</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container main-container">
+
+        <!-- HOME SECTION -->
+        <section id="home" class="section active">
+            <!-- Location & Alerts -->
+            <div class="alerts-banner" id="alertsBanner" style="display:none;">
+                <div class="alert-item alert-success">
+                    <i class="fas fa-location-dot"></i>
+                    <span id="locationText">Location: Auto-detected</span>
+                </div>
+            </div>
+
+            <!-- Live Stats Banner -->
+            <div class="stats-banner" id="statsBanner">
+                <div class="stat-item">
+                    <span class="stat-icon">📊</span>
+                    <span class="stat-label">Issues Reported Today</span>
+                    <span class="stat-value" id="statReported">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-icon">✅</span>
+                    <span class="stat-label">Issues Resolved</span>
+                    <span class="stat-value" id="statResolved">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-icon">🚨</span>
+                    <span class="stat-label">Emergency Issues</span>
+                    <span class="stat-value" id="statEmergency">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-icon">💰</span>
+                    <span class="stat-label">Savings Claimed</span>
+                    <span class="stat-value" id="statSavings">₹0</span>
+                </div>
+            </div>
+
+            <!-- Predicted Risks Section -->
+            <div class="section-card predicted-risks" id="predictedRisksSection" style="display:none;">
+                <h2><i class="fas fa-exclamation-triangle"></i> <span data-en="Predicted Risks" data-ml="പ്രത്യാശിത റിസ്കുകൾ"></span></h2>
+                <div id="predictedRisksList" class="risks-list"></div>
+            </div>
+
+            <!-- High Priority Issues -->
+            <div class="section-card">
+                <h2><i class="fas fa-fire"></i> <span data-en="High Priority Issues" data-ml="ഉയർന്ന മുൻഗണത സമസ്യകൾ"></span></h2>
+                <div id="priorityIssuesList" class="issues-list"></div>
+            </div>
+
+            <!-- All Issues -->
+            <div class="section-card">
+                <h2><i class="fas fa-list"></i> <span data-en="All Recent Issues" data-ml="സമീപകാല സമസ്യകൾ"></span></h2>
+                <div class="filter-group">
+                    <select id="categoryFilter" class="filter-select">
+                        <option value="">All Categories</option>
+                        <option value="water">Water</option>
+                        <option value="waste">Waste</option>
+                        <option value="road">Road</option>
+                        <option value="electricity">Electricity</option>
+                        <option value="health">Health</option>
+                        <option value="other">Other</option>
+                    </select>
+                    <select id="statusFilter" class="filter-select">
+                        <option value="">All Status</option>
+                        <option value="reported">Reported</option>
+                        <option value="in-progress">In Progress</option>
+                        <option value="resolved">Resolved</option>
+                    </select>
+                </div>
+                <div id="allIssuesList" class="issues-list"></div>
+            </div>
+        </section>
+
+        <!-- REPORT ISSUE SECTION -->
+        <section id="report" class="section">
+            <div class="section-card">
+                <h2><i class="fas fa-pencil"></i> <span data-en="Report New Issue" data-ml="പുതിയ സമസ്യ റിപ്പോർട്ട് ചെയ്യുക"></span></h2>
+                <form id="issueForm" class="form">
+                    <div class="form-group">
+                        <label data-en="Issue Title" data-ml="സമസ്യയുടെ ശീർഷകം">
+                            <span class="label-text">Issue Title</span>
+                        </label>
+                        <input type="text" id="issueTitle" required placeholder="നടന്ന സമസ്യയുടെ ശീർഷകം എഴുതുക">
+                    </div>
+
+                    <div class="form-group">
+                        <label data-en="Description" data-ml="വിവരണം">
+                            <span class="label-text">Description</span>
+                        </label>
+                        <textarea id="issueDescription" required placeholder="സമസ്യയെ കുറിച്ച് വിস്താരം പറയുക"></textarea>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label data-en="Category" data-ml="വിഭാഗം">
+                                <span class="label-text">Category</span>
+                            </label>
+                            <select id="issueCategory" required>
+                                <option value="">Select Category</option>
+                                <option value="water">💧 Water Issue</option>
+                                <option value="waste">🗑️ Waste Management</option>
+                                <option value="road">🛣️ Road Damage</option>
+                                <option value="electricity">⚡ Electricity</option>
+                                <option value="health">🏥 Health & Sanitation</option>
+                                <option value="other">🔧 Other</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label data-en="Urgency" data-ml="ശാസ്ത്രീയത">
+                                <span class="label-text">Urgency</span>
+                            </label>
+                            <select id="issueUrgency" required>
+                                <option value="low">🟢 Low</option>
+                                <option value="medium">🟡 Medium</option>
+                                <option value="high">🔴 High</option>
+                                <option value="emergency">🚨 EMERGENCY</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Impact Calculator -->
+                    <div class="impact-calculator" id="impactCalculator" style="display: none; background: #f8f9fa; padding: 12px; border-radius: 8px; margin: 12px 0; border-left: 4px solid #3498db;">
+                        <div style="font-weight: bold; margin-bottom: 8px; color: #2c3e50;">💡 Estimated Impact</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 13px;">
+                            <div>📍 <strong>Affected Residents:</strong> <span id="estimatedResidents">~50</span></div>
+                            <div>⏱️ <strong>Fix Time:</strong> <span id="estimatedTime">1-2 hours</span></div>
+                            <div>💰 <strong>Est. Cost:</strong> <span id="estimatedCost">₹2,000</span></div>
+                            <div>⚠️ <strong>Risk Level:</strong> <span id="estimatedRisk">Medium</span></div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label data-en="Location/Ward" data-ml="സ്ഥാനം/വാർഡ്">
+                            <span class="label-text">Location/Ward</span>
+                        </label>
+                        <input type="text" id="issueWard" required placeholder="Ward number or location name">
+                    </div>
+
+                    <div class="form-group">
+                        <label data-en="Photo (Optional)" data-ml="ഫോട്ടോ (ഐച്ഛികം)">
+                            <span class="label-text">Photo (Optional)</span>
+                        </label>
+                        <input type="file" id="issuePhoto" accept="image/*">
+                        <small>Max size: 5MB</small>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-paper-plane"></i> <span data-en="Submit" data-ml="സമർപ്പിക്കുക">Submit</span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- HEATMAP SECTION -->
+        <section id="heatmap" class="section">
+            <div class="section-card">
+                <h2><i class="fas fa-map-location-dot"></i> <span data-en="Area Heatmap" data-ml="പ്രദേശ താപ മാപ്പ്">Area Heatmap</span></h2>
+                <!-- Interactive Map -->
+                <div id="leafletMap" class="leaflet-map-container"></div>
+                <!-- Ward Statistics List -->
+                <div id="heatmapList" class="heatmap-container"></div>
+            </div>
+        </section>
+
+        <!-- LEADERBOARD SECTION -->
+        <section id="leaderboard" class="section">
+            <div class="section-card">
+                <h2><i class="fas fa-trophy"></i> <span data-en="Top Contributors" data-ml="മികച്ച സംഭാവനാകർ">Top Contributors</span></h2>
+                <div id="leaderboardList" class="leaderboard-container"></div>
+            </div>
+        </section>
+
+        <!-- BLOOD DONATION SECTION -->
+        <section id="blood-donation" class="section">
+            <div class="section-card">
+                <h2 style="margin-bottom: 20px;"><i class="fas fa-droplet" style="color: #e74c3c;"></i> Blood Donation Network</h2>
+                
+                <!-- Blood Donation Tabs -->
+                <div style="display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px;">
+                    <button id="bloodRequestsTab" class="blood-tab-btn active" style="padding: 10px 20px; background: none; border: none; cursor: pointer; color: #333; font-weight: 500; border-bottom: 3px solid #e74c3c;">
+                        <i class="fas fa-search"></i> View Requests
+                    </button>
+                    <button id="bloodCreateTab" class="blood-tab-btn" style="padding: 10px 20px; background: none; border: none; cursor: pointer; color: #666; font-weight: 500;">
+                        <i class="fas fa-plus-circle"></i> Create Request
+                    </button>
+                </div>
+
+                <!-- View Blood Requests Tab -->
+                <div id="bloodRequestsContent" class="blood-tab-content active">
+                    <div style="margin-bottom: 15px;">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                            <input type="text" id="bloodTypeFilter" placeholder="Filter by blood type (A+, B-, O+, etc.)" style="padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px;">
+                            <input type="text" id="wardFilter" placeholder="Filter by ward" style="padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px;">
+                        </div>
+                    </div>
+                    <div id="bloodRequestsList" style="display: grid; gap: 15px;">
+                        <div style="text-align: center; color: #999; padding: 40px;">
+                            <p>Loading blood donation requests...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Create Blood Request Tab -->
+                <div id="bloodCreateContent" class="blood-tab-content" style="display: none;">
+                    <form id="bloodRequestForm" style="max-width: 500px;">
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: 500; color: #333;">Blood Type <span style="color: #e74c3c;">*</span></label>
+                            <select id="bloodType" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px;">
+                                <option value="">Select blood type</option>
+                                <option value="O+">O+ (Universal Donor)</option>
+                                <option value="O-">O- (Universal Donor)</option>
+                                <option value="A+">A+</option>
+                                <option value="A-">A-</option>
+                                <option value="B+">B+</option>
+                                <option value="B-">B-</option>
+                                <option value="AB+">AB+</option>
+                                <option value="AB-">AB-</option>
+                            </select>
+                        </div>
+
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: 500; color: #333;">Units Needed <span style="color: #e74c3c;">*</span></label>
+                            <input type="number" id="unitsNeeded" min="1" max="10" value="1" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px;">
+                        </div>
+
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: 500; color: #333;">Reason for Blood <span style="color: #e74c3c;">*</span></label>
+                            <textarea id="bloodReason" required placeholder="Medical procedure, accident, treatment, etc." style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; min-height: 80px; resize: vertical;"></textarea>
+                        </div>
+
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: 500; color: #333;">Urgency Level <span style="color: #e74c3c;">*</span></label>
+                            <select id="bloodUrgency" required style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px;">
+                                <option value="">Select urgency</option>
+                                <option value="immediate">🔴 Immediate (Within 24 hours)</option>
+                                <option value="urgent">🟠 Urgent (Within 3 days)</option>
+                                <option value="normal">🟡 Normal (Within a week)</option>
+                            </select>
+                        </div>
+
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: 500; color: #333;">Ward/Location <span style="color: #e74c3c;">*</span></label>
+                            <input type="text" id="bloodWard" required placeholder="Hospital name and location" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px;">
+                        </div>
+
+                        <div style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: 500; color: #333;">Contact Phone <span style="color: #e74c3c;">*</span></label>
+                            <input type="tel" id="bloodPhone" required placeholder="Your phone number" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px;">
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; background: #e74c3c; color: white; border: none; border-radius: 6px; font-weight: 500; cursor: pointer; font-size: 14px;">
+                            <i class="fas fa-share"></i> Post Blood Request
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- ADMIN SECTION -->
+        <section id="admin" class="section">
+            <div class="admin-header">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <div>
+                        <h2 style="margin: 0;"><i class="fas fa-shield-alt"></i> Admin Panel</h2>
+                        <p id="adminProfileInfo" style="color: #666; font-size: 14px; margin: 5px 0 0 0;"></p>
+                    </div>
+                    <button id="adminLogoutBtn" class="btn btn-danger" style="padding: 10px 20px; background: #e74c3c; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 500; display: flex; align-items: center; gap: 8px;">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </button>
+                </div>
+            </div>
+
+            <div class="admin-tabs">
+                <button class="admin-tab-btn active" data-tab="admin-worker-approvals">Pending Workers</button>
+                <button class="admin-tab-btn" data-tab="admin-issues">Issues</button>
+                <button class="admin-tab-btn" data-tab="admin-users">Users</button>
+                <button class="admin-tab-btn" data-tab="admin-analytics">Analytics</button>
+            </div>
+
+            <!-- Pending Worker Approvals Tab -->
+            <div id="admin-worker-approvals" class="admin-tab-content active">
+                <div class="section-card">
+                    <h3><i class="fas fa-clock"></i> Pending Worker Sign-ups</h3>
+                    <div id="pendingWorkersList" class="pending-workers-list"></div>
+                </div>
+            </div>
+
+            <!-- Admin Issues Tab -->
+            <div id="admin-issues" class="admin-tab-content">
+                <div class="section-card">
+                    <h3>Manage Issues</h3>
+                    <div id="adminIssuesList" class="admin-issues-list"></div>
+                </div>
+            </div>
+
+            <!-- Admin Users Tab -->
+            <div id="admin-users" class="admin-tab-content">
+                <div class="section-card">
+                    <h3>Approved Workers</h3>
+                    <div id="adminApprovedWorkersList" class="admin-approved-workers-list"></div>
+                </div>
+            </div>
+
+            <!-- Admin Analytics Tab -->
+            <div id="admin-analytics" class="admin-tab-content">
+                <div class="section-card">
+                    <h3>Analytics Dashboard</h3>
+                    <div class="analytics-grid">
+                        <div class="stat-card">
+                            <h4>Total Issues</h4>
+                            <p class="stat-number" id="statTotalIssues">0</p>
+                        </div>
+                        <div class="stat-card">
+                            <h4>Resolved</h4>
+                            <p class="stat-number" id="statResolved">0</p>
+                        </div>
+                        <div class="stat-card">
+                            <h4>In Progress</h4>
+                            <p class="stat-number" id="statInProgress">0</p>
+                        </div>
+                        <div class="stat-card">
+                            <h4>Active Users</h4>
+                            <p class="stat-number" id="statActiveUsers">0</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PROFILE SECTION -->
+        <section id="profile" class="section">
+            <div class="profile-wrapper">
+                <!-- Profile Sidebar -->
+                <div class="profile-sidebar">
+                    <div class="profile-card">
+                        <div class="profile-image-container">
+                            <img id="profileImage" src="https://via.placeholder.com/150?text=Profile" alt="Profile" class="profile-image">
+                            <label for="profileImageInput" class="profile-image-upload">
+                                <i class="fas fa-camera"></i>
+                            </label>
+                            <input type="file" id="profileImageInput" accept="image/*" style="display: none;">
+                        </div>
+                        <h2 id="profileName">User Name</h2>
+                        <p id="profileBadge" class="profile-badge">🏆 Community Member</p>
+                        <div id="userTypeInfo" style="margin-bottom: 20px; padding: 12px; background: #f0f7ff; border-radius: 8px; text-align: center; display: none;">
+                            <p style="font-size: 12px; color: #666; margin: 0 0 5px 0;">User Type</p>
+                            <p id="userTypeDisplay" style="font-weight: 700; color: var(--primary); margin: 0;">Regular User</p>
+                            <p id="workerTypeDisplay" style="font-size: 12px; color: #999; margin: 5px 0 0 0; display: none;"></p>
+                        </div>
+                        <!-- Ward Information for Service Workers -->
+                        <div id="wardInfo" style="margin-bottom: 20px; padding: 12px; background: #fff3cd; border-radius: 8px; text-align: center; display: none;">
+                            <p style="font-size: 12px; color: #666; margin: 0 0 5px 0;">Assigned Ward</p>
+                            <p id="wardDisplay" style="font-weight: 700; color: var(--primary); margin: 0;">-</p>
+                        </div>
+                        <div class="profile-stats">
+                            <div class="stat">
+                                <span class="stat-label">Reports Filed</span>
+                                <span id="reportsFiled" class="stat-value">0</span>
+                            </div>
+                            <div class="stat">
+                                <span class="stat-label">Issues Resolved</span>
+                                <span id="issuesResolved" class="stat-value">0</span>
+                            </div>
+                            <div class="stat">
+                                <span class="stat-label">Contribution Score</span>
+                                <span id="contributionScore" class="stat-value">0</span>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary btn-block" id="editProfileBtn">
+                            <i class="fas fa-edit"></i> Edit Profile
+                        </button>
+                        <button class="btn btn-secondary btn-block" id="changePasswordBtn">
+                            <i class="fas fa-lock"></i> Change Password
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Profile Content -->
+                <div class="profile-content">
+                    <!-- My Reports Section -->
+                    <div class="section-card">
+                        <div class="section-header">
+                            <h3><i class="fas fa-file-alt"></i> My Reports</h3>
+                            <a href="#" class="view-all">View All Reports ></a>
+                        </div>
+                        <div id="myReportsList" class="reports-list"></div>
+                    </div>
+
+                    <!-- Ward Notifications Section (Service Workers Only) -->
+                    <div class="section-card" id="wardNotificationsSection" style="display: none; border-left: 4px solid #f39c12;">
+                        <div class="section-header">
+                            <h3><i class="fas fa-bell"></i> Issues in Your Ward</h3>
+                            <span id="wardNotificationsBadge" style="background: #e74c3c; color: white; padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold;">0</span>
+                        </div>
+                        <div id="wardNotificationsList" class="notifications-list"></div>
+                    </div>
+
+                    <!-- Profile Grid -->
+                    <div class="profile-grid">
+                        <!-- Achievements Section -->
+                        <div class="section-card">
+                            <h3><i class="fas fa-trophy"></i> Achievements</h3>
+                            <div id="achievementsList" class="achievements-list"></div>
+                        </div>
+
+                        <!-- Activity Stats Section -->
+                        <div class="section-card">
+                            <h3><i class="fas fa-chart-line"></i> Activity Stats</h3>
+                            <div id="activityStats" class="activity-stats"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- WORKER DASHBOARD SECTION -->
+        <section id="worker-dashboard" class="section">
+            <div class="worker-dashboard">
+                <!-- Notifications Panel -->
+                <div class="worker-notifications-panel">
+                    <h3 style="margin-top: 0; color: var(--dark); display: flex; align-items: center; gap: 10px;">
+                        <i class="fas fa-bell" style="color: var(--primary);"></i> Notifications
+                    </h3>
+                    <div id="workerNotifications"></div>
+                </div>
+
+                <!-- Active Issues Panel -->
+                <div class="worker-issues-panel">
+                    <div class="section-card">
+                        <h3><i class="fas fa-tools"></i> Issues in Your Ward</h3>
+                        <div id="workerIssues"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="auth-modal">
+        <div class="auth-modal-content">
+            <button class="auth-modal-close" id="loginModalClose">&times;</button>
+            <div class="auth-card">
+                <h2>Welcome Back</h2>
+                <p>Sign in to your account</p>
+                <form id="loginForm" class="auth-form">
+                    <div class="form-group">
+                        <label><i class="fas fa-envelope"></i> Email</label>
+                        <input type="email" id="loginEmail" placeholder="Enter your email" required>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-lock"></i> Password</label>
+                        <input type="password" id="loginPassword" placeholder="Enter your password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Login</button>
+                </form>
+                <p style="text-align: center; margin-top: 15px; color: #666; font-size: 13px;">
+                    Don't have an account? <a href="#" id="switchToSignup" style="color: var(--primary); font-weight: 600;">Sign Up</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Signup Modal -->
+    <div id="signupModal" class="auth-modal">
+        <div class="auth-modal-content">
+            <button class="auth-modal-close" id="signupModalClose">&times;</button>
+            <div class="auth-card">
+                <h2>Create Account</h2>
+                <p>Join our community</p>
+                <form id="signupForm" class="auth-form">
+                    <div class="form-group">
+                        <label><i class="fas fa-user"></i> Full Name</label>
+                        <input type="text" id="signupName" placeholder="Enter your name" required>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-envelope"></i> Email</label>
+                        <input type="email" id="signupEmail" placeholder="Enter your email" required>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-lock"></i> Password</label>
+                        <input type="password" id="signupPassword" placeholder="Enter password" required>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-user-tag"></i> User Type</label>
+                        <select id="signupUserType" required>
+                            <option value="">Select user type</option>
+                            <option value="user">Regular User</option>
+                            <option value="worker">Service Worker</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="workerSpecializationGroup" style="display: none;">
+                        <label><i class="fas fa-briefcase"></i> Specialization</label>
+                        <select id="signupWorkerType" required>
+                            <option value="">Select specialization</option>
+                            <option value="plumber">Plumber</option>
+                            <option value="electrician">Electrician</option>
+                            <option value="home-nurse">Home Nurse</option>
+                            <option value="carpenter">Carpenter</option>
+                            <option value="mechanic">Mechanic</option>
+                            <option value="painter">Painter</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-map-location-dot"></i> Ward</label>
+                        <input type="text" id="signupWard" placeholder="Enter your ward" required>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-phone"></i> Phone</label>
+                        <input type="tel" id="signupPhone" placeholder="Enter your phone number">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+                </form>
+                <p style="text-align: center; margin-top: 15px; color: #666; font-size: 13px;">
+                    Already have an account? <a href="#" id="switchToLogin" style="color: var(--primary); font-weight: 600;">Login</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Login Modal -->
+    <div id="adminLoginModal" class="auth-modal">
+        <div class="auth-modal-content">
+            <button class="auth-modal-close" id="adminLoginModalClose">&times;</button>
+            <div class="auth-card">
+                <h2>Admin Login</h2>
+                <p>Access admin panel</p>
+                <form id="adminLoginForm" class="auth-form">
+                    <div class="form-group">
+                        <label><i class="fas fa-user"></i> Username</label>
+                        <input type="text" id="adminUsername" placeholder="Enter username" required>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-lock"></i> Password</label>
+                        <input type="password" id="adminPassword" placeholder="Enter password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Login as Admin</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div id="issueModal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close">&times;</span>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- User Profile Modal -->
+    <div id="userModal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close">&times;</span>
+            <div id="userProfileContent"></div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK - Google CDN (official) -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+    <!-- Firebase Initialization -->
+    <script>
+        console.log('🔥 FIREBASE INIT SCRIPT STARTING');
+        console.log('typeof firebase:', typeof firebase);
+        
+        // Firebase configuration
+        window.firebaseConfig = {
+            apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+            authDomain: "nammal-e0b67.firebaseapp.com",
+            projectId: "nammal-e0b67",
+            storageBucket: "nammal-e0b67.firebasestorage.app",
+            messagingSenderId: "186462507098",
+            appId: "1:186462507098:web:33eaf9198d98b38d7fc863",
+            measurementId: "G-XH3MVETV0X"
+        };
+        
+        // Retry counter for initialization
+        let firebaseInitRetries = 0;
+        const MAX_FIREBASE_RETRIES = 100; // 10 seconds with 100ms intervals
+        
+        // Try immediate initialization
+        function initFirebase() {
+            firebaseInitRetries++;
+            if (typeof firebase === 'undefined' || !firebase.initializeApp) {
+                console.log(`[Firebase Init ${firebaseInitRetries}] Waiting for Firebase SDK...`);
+                if (firebaseInitRetries < MAX_FIREBASE_RETRIES) {
+                    setTimeout(initFirebase, 100);
+                } else {
+                    console.error('❌ CRITICAL: Firebase SDK never loaded after 10 seconds');
+                }
+                return false;
+            }
+            
+            try {
+                console.log(`✅ [Firebase Init ${firebaseInitRetries}] Firebase SDK available, initializing...`);
+                if (!firebase.apps || firebase.apps.length === 0) {
+                    firebase.initializeApp(window.firebaseConfig);
+                    console.log('✅ firebase.initializeApp() called successfully');
+                } else {
+                    console.log('✅ Firebase app already initialized');
+                }
+                
+                // Get services
+                window.db = firebase.firestore();
+                window.storage = firebase.storage();
+                window.auth = firebase.auth();
+                
+                console.log('✅ Firebase services initialized:');
+                console.log('   - window.db:', typeof window.db);
+                console.log('   - window.storage:', typeof window.storage);
+                console.log('   - window.auth:', typeof window.auth);
+                
+                // Mark Firebase as ready
+                window.firebaseReady = true;
+                console.log('🎉 FIREBASE FULLY INITIALIZED AND READY');
+                
+                return true;
+            } catch (err) {
+                console.error('❌ Firebase initialization error:', err.message);
+                console.error('Stack:', err.stack);
+                return false;
+            }
+        }
+        
+        // Start initialization immediately
+        initFirebase();
+    </script>
+
+    <!-- Leaflet Maps JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+
+    <!-- App Scripts -->
+    <script src="js/config.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/firebase-service.js"></script>
+    <script src="js/priority-engine.js"></script>
+    <script src="js/prediction-engine.js"></script>
+    <script src="js/ui-handler.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
